@@ -1,4 +1,5 @@
 import os
+import tempfile
 import tkinter as tk
 from tkinter import messagebox
 from file_dialogs import select_video_file, save_subtitle_file
@@ -17,14 +18,7 @@ def main():
         messagebox.showerror("Error", "No video file selected.")
         return
     
-    # Extract audio from the video
-    audio_file = "audio.wav"
-    success = extract_audio(video_file, audio_file)
-    if not success:
-        messagebox.showerror("Error", "Audio extraction failed.")
-        return
-    
-    # Choose the Whisper model and language
+    # Gather all user choices before starting audio extraction.
     model_name = choose_whisper_model()
     language = choose_language()
     if not model_name or not language:
@@ -37,12 +31,18 @@ def main():
         messagebox.showerror("Error", "No save location selected.")
         return
     
-    # Transcribe the audio and save the subtitles
-    transcribe_audio(audio_file, save_path, model_name, language)
-    messagebox.showinfo("Success", f"Subtitles saved to {save_path}")
+    try:
+        with tempfile.TemporaryDirectory(prefix="easy-subber-") as temp_dir:
+            audio_file = os.path.join(temp_dir, "audio.wav")
+            if not extract_audio(video_file, audio_file):
+                raise RuntimeError("Audio extraction failed.")
 
-    # Clean up temporary audio file
-    os.remove(audio_file)
+            transcribe_audio(audio_file, save_path, model_name, language)
+    except Exception as error:
+        messagebox.showerror("Error", f"Subtitle generation failed: {error}")
+        return
+
+    messagebox.showinfo("Success", f"Subtitles saved to {save_path}")
 
 if __name__ == "__main__":
     main()

@@ -70,6 +70,8 @@ python -m pip install --no-cache-dir --force-reinstall git+https://github.com/ab
 
 The first transcription downloads the selected model in whisper.cpp format. On other systems, or
 when no AMD adapter is detected, EasySubber continues to use OpenAI Whisper.
+The **large** choice uses the `large-v3` model with pywhispercpp, matching OpenAI Whisper's
+`large` alias. Its first download is approximately 3 GB.
 
 #### Fedora with Radeon RX 5700 XT
 

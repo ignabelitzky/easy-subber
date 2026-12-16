@@ -34,8 +34,10 @@ class TranscriptionTests(unittest.TestCase):
 
     def test_cpp_segments_and_language_are_written_to_srt(self):
         segment = types.SimpleNamespace(t0=125, t1=250, text="Canción y café")
+        selected_models = []
         class FakeModel:
             def __init__(self, model_name, **kwargs):
+                selected_models.append(model_name)
                 self.transcribe = lambda audio_file: [segment]
                 self.kwargs = kwargs
                 self.model_name = model_name
@@ -45,6 +47,22 @@ class TranscriptionTests(unittest.TestCase):
             with patch("transcription.has_amd_gpu", return_value=True), patch("transcription.load_cpp_model", return_value=FakeModel):
                 transcribe_audio("audio.wav", output_path, "base", "Spanish")
             self.assertEqual(output_path.read_text(), "1\n00:00:01,250 --> 00:00:02,500\nCanción y café\n\n")
+            self.assertEqual(selected_models, ["base"])
+
+    def test_large_selection_uses_cpp_large_v3_model(self):
+        selected_models = []
+        class FakeModel:
+            def __init__(self, model_name, **kwargs):
+                selected_models.append(model_name)
+
+            def transcribe(self, audio_file):
+                return []
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_path = Path(temp_dir) / "subtitles.srt"
+            with patch("transcription.has_amd_gpu", return_value=True), patch("transcription.load_cpp_model", return_value=FakeModel):
+                transcribe_audio("audio.wav", output_path, "large", "English")
+        self.assertEqual(selected_models, ["large-v3"])
 
     def test_installed_cpp_binding_loads(self):
         try:

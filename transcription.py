@@ -93,8 +93,10 @@ def transcribe_audio(audio_file, save_path, model_name, language):
                 f"Detalle: {error}"
             ) from error
 
+        # OpenAI Whisper calls large-v3 "large"; pywhispercpp requires its full name.
+        cpp_model_name = "large-v3" if model_name == "large" else model_name
         model = Model(
-            model_name,
+            cpp_model_name,
             context_params={"use_gpu": True},
             print_progress=False,
             print_realtime=False,

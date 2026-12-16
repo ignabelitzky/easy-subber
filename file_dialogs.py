@@ -6,7 +6,7 @@ def select_video_file():
     video_file_dialog = filedialog.askopenfilename(
         title="Select a video file",
         initialdir="~/",
-        filetypes=[("Video files", "*.mp4 *.avi *.mkv")]
+        filetypes=[("Video files", "*.mkv *.mp4 *.avi *.mov *.webm *.mpeg *.mpg *.ts *.m2ts *.flv *.wmv *.ogv *.3gp"), ("All files", "*.*")]
     )
     return video_file_dialog
 

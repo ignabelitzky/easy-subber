@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from transcription import format_timestamp, transcribe_audio
+from transcription import format_timestamp, load_cpp_model, transcribe_audio
 
 
 class TranscriptionTests(unittest.TestCase):
@@ -24,13 +24,34 @@ class TranscriptionTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp_dir:
             output_path = Path(temp_dir) / "subtitles.srt"
-            with patch.dict(sys.modules, {"whisper": fake_whisper}):
+            with patch("transcription.has_amd_gpu", return_value=False), patch.dict(sys.modules, {"whisper": fake_whisper}):
                 transcribe_audio("audio.wav", output_path, "base", "Spanish")
 
             self.assertEqual(
                 output_path.read_bytes(),
                 "1\n00:00:01,250 --> 00:00:02,500\nCanción y café\n\n".encode("utf-8"),
             )
+
+    def test_cpp_segments_and_language_are_written_to_srt(self):
+        segment = types.SimpleNamespace(t0=125, t1=250, text="Canción y café")
+        class FakeModel:
+            def __init__(self, model_name, **kwargs):
+                self.transcribe = lambda audio_file: [segment]
+                self.kwargs = kwargs
+                self.model_name = model_name
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_path = Path(temp_dir) / "subtitles.srt"
+            with patch("transcription.has_amd_gpu", return_value=True), patch("transcription.load_cpp_model", return_value=FakeModel):
+                transcribe_audio("audio.wav", output_path, "base", "Spanish")
+            self.assertEqual(output_path.read_text(), "1\n00:00:01,250 --> 00:00:02,500\nCanción y café\n\n")
+
+    def test_installed_cpp_binding_loads(self):
+        try:
+            model = load_cpp_model()
+        except ImportError:
+            self.skipTest("pywhispercpp is not installed")
+        self.assertEqual(model.__name__, "Model")
 
 
 if __name__ == "__main__":

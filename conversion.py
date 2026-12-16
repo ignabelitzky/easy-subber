@@ -1,5 +1,4 @@
 import os
-import ffmpeg
 import subprocess
 
 def extract_audio(video_file, output_audio_file):

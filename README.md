@@ -9,6 +9,7 @@ EasySubber is a Python-based tool that allows you to generate `.srt` subtitle fi
 - Whisper model provides high quality speech recognition.
 - GUI interface built with Tkinter for ease of use.
 - Uses FFmpeg to efficiently extract audio from video files.
+- Uses the Vulkan build of `whisper.cpp` for GPU inference when an AMD graphics adapter is detected.
 
 ## Requirements
 
@@ -22,7 +23,7 @@ Before using EasySubber, make sure you have the following installed:
 Install the required Python packages:
 
 ```bash
-pip install whisper ffmpeg-python tkinter
+pip install whisper
 ```
 
 To install FFmpeg:
@@ -44,11 +45,56 @@ python main.py
 3. Select the video file you want to process.
 4. EasySubber will generate an `.srt` subtitle file in the same directory as the video.
 
+### AMD graphics cards
+
+On Linux and Windows, EasySubber detects AMD graphics adapters and uses `whisper.cpp` through
+`pywhispercpp`, requesting GPU inference. The Whisper model choices remain the same. This requires
+a Vulkan-capable graphics driver and a Vulkan-enabled build of `pywhispercpp`; the regular PyPI
+wheel is CPU-only.
+
+Install the Vulkan SDK/development libraries for your system, then install the binding from source
+with Vulkan enabled:
+
+Linux:
+
+```bash
+GGML_VULKAN=1 python -m pip install --no-cache-dir --force-reinstall git+https://github.com/absadiki/pywhispercpp
+```
+
+Windows PowerShell:
+
+```powershell
+$env:GGML_VULKAN = "1"
+python -m pip install --no-cache-dir --force-reinstall git+https://github.com/absadiki/pywhispercpp
+```
+
+The first transcription downloads the selected model in whisper.cpp format. On other systems, or
+when no AMD adapter is detected, EasySubber continues to use OpenAI Whisper.
+
+#### Fedora with Radeon RX 5700 XT
+
+The RX 5700 XT works through Mesa RADV and the Vulkan backend of whisper.cpp. Install the
+development tools and create a virtual environment:
+
+```bash
+sudo dnf install python3-tkinter ffmpeg-free mesa-vulkan-drivers vulkan-tools vulkan-headers vulkan-loader-devel glslc cmake gcc-c++ python3-devel
+python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+GGML_VULKAN=1 .venv/bin/python -m pip install --no-cache-dir --no-binary pywhispercpp git+https://github.com/absadiki/pywhispercpp
+.venv/bin/python main.py
+```
+
+Confirm that `vulkaninfo --summary` lists `AMD Radeon RX 5700 XT (RADV NAVI10)`.
+The Vulkan build should contain `libggml-vulkan.so` in `.venv/lib64/python*/site-packages`.
+The application loads the shared libraries from that directory when a source build embeds an
+obsolete temporary build path. The first run needs internet access to download the chosen model.
+
 ## How It Works
 
 1. **File Selection**: Use the Tkinter GUI to select a video file.
 2. **Audio Extraction**: FFmpeg extracts the audio track from the video.
-3. **Transcription**: Whisper transcribes the audio into text.
+3. **Transcription**: OpenAI Whisper handles the transcription by default; on systems with an AMD
+   graphics adapter, EasySubber uses `whisper.cpp` and requests GPU inference.
 4. **Subtitle Creation**: The transcription is formatted into `.srt` subtitles with proper timestamps.
 
 ## Contributing
